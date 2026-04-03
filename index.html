@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Face Emotion Detection</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+<style>
+body {
+  font-family: Arial;
+  text-align: center;
+  padding: 30px;
+  background: #f2f2f2;
+}
+
+.box {
+  background: white;
+  padding: 20px;
+  border-radius: 15px;
+  max-width: 400px;
+  margin: auto;
+}
+
+img {
+  max-width: 100%;
+  margin-top: 10px;
+}
+
+button {
+  margin-top: 10px;
+  padding: 10px;
+  width: 100%;
+  border: none;
+  border-radius: 8px;
+  background: green;
+  color: white;
+  font-weight: bold;
+}
+
+#result {
+  margin-top: 15px;
+  font-size: 18px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+  <h2>Emotion Detection</h2>
+
+  <input type="file" id="imageInput" accept="image/*"><br>
+  <img id="preview">
+
+  <button onclick="analyze()">Analyze</button>
+
+  <div id="result"></div>
+</div>
+
+<script>
+const URL = "https://teachablemachine.withgoogle.com/models/YOUR_MODEL_ID/";
+
+let model;
+
+const input = document.getElementById("imageInput");
+const preview = document.getElementById("preview");
+const result = document.getElementById("result");
+
+/* preview image */
+input.onchange = () => {
+  const file = input.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = e => preview.src = e.target.result;
+  reader.readAsDataURL(file);
+};
+
+/* load model */
+async function loadModel() {
+  model = await tmImage.load(URL + "model.json", URL + "metadata.json");
+}
+
+/* analyze */
+async function analyze() {
+  if (!input.files[0]) {
+    alert("Upload image first");
+    return;
+  }
+
+  result.innerText = "Analyzing...";
+
+  try {
+    if (!model) await loadModel();
+
+    const prediction = await model.predict(preview);
+
+    let best = prediction[0];
+
+    prediction.forEach(p => {
+      if (p.probability > best.probability) best = p;
+    });
+
+    let emoji = "🙂";
+
+    if (best.className.toLowerCase().includes("happy")) emoji = "😄";
+    if (best.className.toLowerCase().includes("sad")) emoji = "😢";
+    if (best.className.toLowerCase().includes("angry")) emoji = "😡";
+
+    result.innerHTML = `
+      Emotion: <b>${best.className}</b> ${emoji}<br>
+      Confidence: ${(best.probability * 100).toFixed(2)}%
+    `;
+
+  } catch (e) {
+    console.error(e);
+    result.innerText = "Error";
+  }
+}
+</script>
+
+</body>
+</html>
